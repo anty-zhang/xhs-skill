@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小红书登录 - Openclaw</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .status-card {
+            background: #f7f9fc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border-left: 4px solid #667eea;
+        }
+
+        .status-card.success {
+            border-left-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .status-card.error {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .status-card.loading {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .status-detail {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .qrcode-container {
+            text-align: center;
+            margin: 24px 0;
+            display: none;
+        }
+
+        .qrcode-container.show {
+            display: block;
+        }
+
+        .qrcode-image {
+            max-width: 100%;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            background: white;
+        }
+
+        .qrcode-hint {
+            margin-top: 16px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .button {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .button-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .button-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .button-secondary {
+            background: #e5e7eb;
+            color: #374151;
+            margin-top: 12px;
+        }
+
+        .button-secondary:hover:not(:disabled) {
+            background: #d1d5db;
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .profile-info {
+            margin-top: 24px;
+            padding: 16px;
+            background: #f9fafb;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .profile-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .profile-info-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .profile-info-label {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f4f6;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .success-icon {
+            display: inline-block;
+            color: #10b981;
+            font-size: 20px;
+            margin-right: 8px;
+        }
+
+        .account-info {
+            display: none;
+            margin-top: 16px;
+            padding: 16px;
+            background: #f0fdf4;
+            border-radius: 8px;
+            border: 1px solid #10b981;
+        }
+
+        .account-info.show {
+            display: block;
+        }
+
+        .account-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #065f46;
+            margin-bottom: 8px;
+        }
+
+        .account-detail {
+            font-size: 12px;
+            color: #059669;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🦞 小红书登录</h1>
+            <p>扫码登录后，Openclaw 可自动发布内容</p>
+        </div>
+
+        <div class="status-card" id="statusCard">
+            <div class="status-text" id="statusText">
+                准备就绪，点击下方按钮开始登录
+            </div>
+            <div class="status-detail" id="statusDetail">
+                Profile: {{ profile_name }}
+            </div>
+        </div>
+
+        <div class="qrcode-container" id="qrcodeContainer">
+            <img src="" alt="二维码" class="qrcode-image" id="qrcodeImage">
+            <div class="qrcode-hint">
+                请使用小红书APP扫描二维码登录<br>
+                <small>登录后会自动检测</small>
+            </div>
+        </div>
+
+        <div class="account-info" id="accountInfo">
+            <div class="account-name" id="accountName">账号名称</div>
+            <div class="account-detail">登录成功，可以关闭此页面</div>
+        </div>
+
+        <button class="button button-primary" id="loginButton" onclick="startLogin()">
+            开始登录
+        </button>
+
+        <button class="button button-secondary" id="resetButton" onclick="resetLogin()" style="display: none;">
+            重新登录
+        </button>
+
+        <div class="profile-info">
+            <div class="profile-info-item">
+                <span class="profile-info-label">Profile:</span>
+                <span id="profileName">{{ profile_name }}</span>
+            </div>
+            <div class="profile-info-item">
+                <span class="profile-info-label">状态:</span>
+                <span id="profileStatus">检查中...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let checkInterval = null;
+        let currentStatus = 'idle';
+
+        // 页面加载时检查状态
+        window.addEventListener('DOMContentLoaded', () => {
+            checkStatus();
+            checkProfileInfo();
+        });
+
+        async function startLogin() {
+            const button = document.getElementById('loginButton');
+            button.disabled = true;
+            button.innerHTML = '<span class="spinner"></span>正在启动...';
+
+            updateStatus('loading', '正在打开小红书登录页...', '');
+
+            try {
+                const response = await fetch('/api/start-login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // 显示二维码
+                    const qrcodeImage = document.getElementById('qrcodeImage');
+                    qrcodeImage.src = '/api/qrcode?' + new Date().getTime();
+                    document.getElementById('qrcodeContainer').classList.add('show');
+
+                    updateStatus('waiting_scan', '请扫描二维码', '使用小红书APP扫码登录');
+
+                    // 开始轮询检查登录状态
+                    startCheckingLogin();
+                } else {
+                    updateStatus('error', '启动失败', result.error);
+                    button.disabled = false;
+                    button.innerHTML = '重试';
+                }
+            } catch (error) {
+                updateStatus('error', '请求失败', error.message);
+                button.disabled = false;
+                button.innerHTML = '重试';
+            }
+        }
+
+        function startCheckingLogin() {
+            // 每3秒检查一次登录状态
+            checkInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/check-login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'}
+                    });
+
+                    const result = await response.json();
+
+                    if (result.logged_in) {
+                        // 登录成功
+                        clearInterval(checkInterval);
+                        updateStatus('logged_in', '登录成功！', `账号: ${result.account_name}`);
+
+                        // 显示账号信息
+                        document.getElementById('accountName').textContent = result.account_name;
+                        document.getElementById('accountInfo').classList.add('show');
+
+                        // 隐藏二维码
+                        document.getElementById('qrcodeContainer').classList.remove('show');
+
+                        // 显示重置按钮
+                        document.getElementById('loginButton').style.display = 'none';
+                        document.getElementById('resetButton').style.display = 'block';
+
+                        // 更新Profile状态
+                        checkProfileInfo();
+                    } else {
+                        updateStatus('waiting_scan', '等待扫码', result.message || '请用小红书APP扫码');
+                    }
+                } catch (error) {
+                    console.error('Check login error:', error);
+                }
+            }, 3000);
+        }
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const state = await response.json();
+
+                if (state.status === 'logged_in') {
+                    updateStatus('logged_in', '已登录', state.message);
+                    if (state.account_info && state.account_info.name) {
+                        document.getElementById('accountName').textContent = state.account_info.name;
+                        document.getElementById('accountInfo').classList.add('show');
+                    }
+                    document.getElementById('loginButton').style.display = 'none';
+                    document.getElementById('resetButton').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Check status error:', error);
+            }
+        }
+
+        async function checkProfileInfo() {
+            try {
+                const response = await fetch('/api/profile-info');
+                const info = await response.json();
+
+                document.getElementById('profileName').textContent = info.profile_name;
+
+                let statusText = info.profile_exists ? '✓ 已创建' : '未创建';
+                if (info.login_state.status === 'logged_in') {
+                    statusText = '✓ 已登录';
+                }
+                document.getElementById('profileStatus').textContent = statusText;
+            } catch (error) {
+                console.error('Check profile error:', error);
+                document.getElementById('profileStatus').textContent = '检查失败';
+            }
+        }
+
+        async function resetLogin() {
+            if (!confirm('确定要重置登录状态吗？（不会删除已保存的登录信息）')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/reset', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // 重置UI
+                    document.getElementById('accountInfo').classList.remove('show');
+                    document.getElementById('qrcodeContainer').classList.remove('show');
+                    document.getElementById('loginButton').style.display = 'block';
+                    document.getElementById('loginButton').disabled = false;
+                    document.getElementById('loginButton').innerHTML = '开始登录';
+                    document.getElementById('resetButton').style.display = 'none';
+
+                    updateStatus('idle', '已重置', '可以重新登录');
+                    checkProfileInfo();
+                }
+            } catch (error) {
+                alert('重置失败: ' + error.message);
+            }
+        }
+
+        function updateStatus(status, text, detail) {
+            currentStatus = status;
+            const card = document.getElementById('statusCard');
+            const statusText = document.getElementById('statusText');
+            const statusDetail = document.getElementById('statusDetail');
+
+            // 移除所有状态类
+            card.classList.remove('success', 'error', 'loading');
+
+            // 添加对应状态类
+            if (status === 'logged_in') {
+                card.classList.add('success');
+                statusText.innerHTML = '<span class="success-icon">✓</span>' + text;
+            } else if (status === 'error') {
+                card.classList.add('error');
+                statusText.textContent = '❌ ' + text;
+            } else if (status === 'loading' || status === 'waiting_scan') {
+                card.classList.add('loading');
+                statusText.innerHTML = '<span class="spinner"></span>' + text;
+            } else {
+                statusText.textContent = text;
+            }
+
+            statusDetail.textContent = detail;
+        }
+
+        // 页面关闭时清理定时器
+        window.addEventListener('beforeunload', () => {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+            }
+        });
+    </script>
+</body>
+</html>

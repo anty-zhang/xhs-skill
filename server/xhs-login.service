@@ -1,0 +1,23 @@
+[Unit]
+Description=XHS Login Service
+After=network.target
+
+[Service]
+Type=simple
+User=your-username
+Group=your-username
+WorkingDirectory=/path/to/xiaohongshu-ops-skill/server
+Environment="PATH=/home/your-username/.nvm/versions/node/v20.x.x/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="XHS_PROFILE_NAME=xiaohongshu"
+
+ExecStart=/usr/local/bin/gunicorn -c gunicorn.conf.py app:app
+
+Restart=always
+RestartSec=10
+
+# 日志
+StandardOutput=append:/var/log/xhs-login/service.log
+StandardError=append:/var/log/xhs-login/service-error.log
+
+[Install]
+WantedBy=multi-user.target
